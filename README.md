@@ -57,7 +57,9 @@ Without the input, the module keeps this default resolution even if your own pro
 subscription. If you have access to more than one subscription, set `subscription_id` so the agent cannot land in
 whichever subscription the CLI defaults to, and check the `mcd_agent_subscription_id` output after applying. The
 value must be known at plan time (a literal or a variable, not an attribute of a resource created in the same
-apply). The `azuread` provider uses the tenant of that subscription.
+apply). The `azuread` provider uses the tenant of that subscription. With Azure CLI authentication, `azurerm`
+versions before 3.108.0 do not pass the subscription to the CLI, so a subscription in a tenant other than the CLI's
+default fails at plan: run `az account set --subscription <id>` or set `ARM_TENANT_ID` first.
 
 Set `subscription_id` when you create the agent, and do not change it afterwards. Setting it on an existing
 deployment to the subscription the agent already runs in changes nothing. Changing it to another subscription does

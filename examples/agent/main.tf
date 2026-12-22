@@ -24,6 +24,7 @@ output "function_name" {
   value       = module.apollo.mcd_agent_function_name
   description = "Agent function name."
 }
+
 output "subscription_id" {
   value       = module.apollo.mcd_agent_subscription_id
   description = "The subscription the agent was deployed into."

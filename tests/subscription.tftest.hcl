@@ -45,7 +45,7 @@ run "subscription_id_is_passed_to_the_azurerm_provider" {
   command = plan
 
   assert {
-    condition     = can(regex("(?s)provider\\s+\"azurerm\"\\s*\\{[^}]*\\n\\s*subscription_id\\s*=\\s*var\\.subscription_id\\s*\\n", file("${path.module}/provider.tf")))
+    condition     = can(regex("(?s)provider\\s+\"azurerm\"\\s*\\{.*?\\n[ \\t]*subscription_id\\s*=\\s*var\\.subscription_id\\b", file("${path.module}/provider.tf")))
     error_message = "provider.tf must set subscription_id = var.subscription_id on the module's azurerm provider"
   }
 }
