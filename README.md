@@ -151,6 +151,58 @@ destroy). Please take appropriate measures and review your resources before doin
 See [here](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/guides/features-block#prevent_deletion_if_contains_resources)
 for additional details.
 
+### Uninstalling
+
+**Treat `terraform destroy` as permanent.** It deletes the agent's storage accounts together with the data in them.
+Copy anything you need first.
+
+**Scope of the destroy.** A plain `terraform destroy` destroys everything in your root configuration. If the agent is
+one module among other resources, destroy only the module, e.g. `terraform destroy -target='module.apollo'` for a
+module block named `apollo`. Removing the module block from your configuration and applying does not work: the module
+declares its own `azurerm` and `azuread` provider configurations, and Terraform cannot destroy resources whose provider
+configuration was removed with them.
+
+Destroy does not need the storage emptied first and the module has no input to set for it: Azure deletes a storage
+account or blob container together with the blobs in it, and the module's own provider block deletes its resource
+group even when it holds resources Terraform does not manage.
+
+What `terraform destroy` deletes, and what it leaves:
+
+- **Storage accounts created by the module** are deleted with their containers and blobs. The module does not enable
+  blob or container soft delete, so the data is not kept as soft-deleted blobs. Azure may be able to
+  [recover a deleted storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-recover)
+  on a best-effort basis within 14 days of the deletion, so do not rely on it. Recovery needs the account's resource
+  group to exist; in the default setup destroy deletes that group too, and it must be recreated
+  before a recovery can be attempted. If the data must be gone right away, do not count on the group's deletion to
+  prevent a recovery.
+- **The resource group created by the module** is deleted with every resource in it, including resources Terraform
+  does not manage. Azure may add some to the group on its own: a `Failure Anomalies - <Application Insights name>`
+  alert rule and an `Application Insights Smart Detection` action group. Anything you added to the group yourself is
+  deleted too.
+- **With `existing_resource_group_name`**, the module does not delete the group. Resources Azure added to it (see
+  above) can stay; delete them yourself if you no longer want them. If your own configuration manages the group (an
+  `azurerm_resource_group` in your root module, as in `examples/private_storage`), destroy deletes it with *your*
+  `provider "azurerm"` block, whose `features.resource_group.prevent_deletion_if_contains_resources` defaults to
+  `true`: while anything Terraform does not manage is left in the group, the provider keeps checking it for up to
+  10 minutes (destroy has not hung) and then fails with an error listing those resources. Either delete those
+  leftovers and run `terraform destroy` again, or set `prevent_deletion_if_contains_resources = false` in your own
+  provider block, as `examples/private_storage/provider.tf` does, if everything in the group may be deleted.
+- **With `existing_storage_accounts`**, the module creates no storage, so it deletes none. If your own configuration
+  manages those accounts, destroy deletes them, and their data, in the same run; otherwise the data stays and you
+  delete it yourself.
+- **With `auth_type = "AZURE_FUNCTION_SERVICE_PRINCIPAL"`**, the module's Entra ID app registrations are deleted.
+  Entra ID keeps deleted app registrations under "Deleted applications" for 30 days before removing them for good.
+
+Destroy can still fail on settings added outside this module, such as a management lock on the group or a storage
+account, a legal hold or immutability policy on a container, an Azure Policy that denies deletes, or a storage account
+firewall. The provider deletes the blob container through the storage account's data plane endpoint
+(`<account>.blob.core.windows.net`), so network rules added to the account can block the destroy when the machine
+running Terraform is not allowed through. The module itself adds no network rules to the storage accounts it creates
+(`disable_public_inbound` applies to the Function App only). With `existing_storage_accounts` and private storage, the
+same applies to any `azurerm_storage_container` your own configuration manages; `examples/private_storage` creates its
+container with `azapi` through the management plane instead. Remove those settings, or run Terraform from a network
+that can reach the account, first.
+
 ## Inputs
 
 | **Name**                     | **Description**                                                                                                                                                                                                                                                                                                                                                                                                                      | **Type** | **Default**                       |
