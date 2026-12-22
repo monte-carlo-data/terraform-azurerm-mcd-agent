@@ -151,6 +151,25 @@ destroy). Please take appropriate measures and review your resources before doin
 See [here](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/guides/features-block#prevent_deletion_if_contains_resources)
 for additional details.
 
+### Uninstalling
+
+`terraform destroy` removes the agent in one run, including after the agent has written data: Azure deletes a storage
+account or blob container together with the blobs in it, so there is nothing to empty first and no extra input to set.
+
+What `terraform destroy` deletes, and what it leaves:
+
+- **Storage accounts created by the module** are deleted with their containers and blobs. The module does not enable
+  blob or container soft delete, so the agent's data is not kept as soft-deleted blobs. Azure can sometimes
+  [recover a deleted storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-recover)
+  for a limited time.
+- **The resource group created by the module** is deleted, together with every resource in it, including resources
+  Terraform does not manage (for example a "Failure Anomalies" alert rule that Azure may create for Application
+  Insights, or anything you added to the group yourself).
+- **With `existing_resource_group_name`**, the group and any resources the module did not create stay. Delete leftover
+  resources yourself, such as a `Failure Anomalies - application-insights-<agent function name>` alert rule.
+- **With `existing_storage_accounts`**, the module created no storage, so the agent's data in your storage accounts
+  stays. Delete the container contents yourself if you no longer need them.
+
 ## Inputs
 
 | **Name**                     | **Description**                                                                                                                                                                                                                                                                                                                                                                                                                      | **Type** | **Default**                       |
