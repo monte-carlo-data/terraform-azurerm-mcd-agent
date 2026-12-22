@@ -153,22 +153,39 @@ for additional details.
 
 ### Uninstalling
 
-`terraform destroy` removes the agent in one run, including after the agent has written data: Azure deletes a storage
-account or blob container together with the blobs in it, so there is nothing to empty first and no extra input to set.
+**Treat `terraform destroy` as permanent.** It deletes the agent's storage accounts together with the data in them.
+Copy anything you need first.
+
+Destroy does not need the storage emptied first and the module has no input to set for it: Azure deletes a storage
+account or blob container together with the blobs in it, and the module's own provider block deletes its resource
+group even when it holds resources Terraform does not manage. This comes from the azurerm provider's delete logic and
+Azure's delete behavior; the module's tests do not run a live destroy.
 
 What `terraform destroy` deletes, and what it leaves:
 
 - **Storage accounts created by the module** are deleted with their containers and blobs. The module does not enable
-  blob or container soft delete, so the agent's data is not kept as soft-deleted blobs. Azure can sometimes
+  blob or container soft delete, so the data is not kept as soft-deleted blobs. Azure may be able to
   [recover a deleted storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-recover)
-  for a limited time.
-- **The resource group created by the module** is deleted, together with every resource in it, including resources
-  Terraform does not manage (for example a "Failure Anomalies" alert rule that Azure may create for Application
-  Insights, or anything you added to the group yourself).
-- **With `existing_resource_group_name`**, the group and any resources the module did not create stay. Delete leftover
-  resources yourself, such as a `Failure Anomalies - application-insights-<agent function name>` alert rule.
-- **With `existing_storage_accounts`**, the module created no storage, so the agent's data in your storage accounts
-  stays. Delete the container contents yourself if you no longer need them.
+  for a limited time, but do not rely on it.
+- **The resource group created by the module** is deleted with every resource in it, including resources Terraform
+  does not manage. Azure may add some to the group on its own: a `Failure Anomalies - <Application Insights name>`
+  alert rule and an `Application Insights Smart Detection` action group. Anything you added to the group yourself is
+  deleted too.
+- **With `existing_resource_group_name`**, the module does not delete the group. Resources Azure added to it (see
+  above) can stay; delete them yourself if you no longer want them. If your own configuration manages the group (an
+  `azurerm_resource_group` in your root module, as in `examples/private_storage`), destroy deletes it with *your*
+  `provider "azurerm"` block, whose `features.resource_group.prevent_deletion_if_contains_resources` defaults to
+  `true`: the delete then fails while anything Terraform does not manage is left in the group. Either delete those
+  leftovers and run `terraform destroy` again, or set `prevent_deletion_if_contains_resources = false` in your own
+  provider block, as `examples/private_storage/provider.tf` does, if everything in the group may be deleted.
+- **With `existing_storage_accounts`**, the module creates no storage, so it deletes none. If your own configuration
+  manages those accounts, destroy deletes them, and their data, in the same run; otherwise the data stays and you
+  delete it yourself.
+- **With `auth_type = "AZURE_FUNCTION_SERVICE_PRINCIPAL"`**, the module's Entra ID app registrations are deleted.
+  Entra ID keeps deleted app registrations under "Deleted applications" for 30 days before removing them for good.
+
+Destroy can still fail on settings added outside this module, such as a management lock on the group or a storage
+account, a legal hold or immutability policy on a container, or an Azure Policy that denies deletes. Remove those first.
 
 ## Inputs
 
