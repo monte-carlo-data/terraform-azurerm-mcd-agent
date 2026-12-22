@@ -1,3 +1,9 @@
+variable "subscription_id" {
+  description = "The ID of the Azure subscription to deploy into. If null, ARM_SUBSCRIPTION_ID or the Azure CLI's default subscription is used."
+  type        = string
+  default     = null
+}
+
 variable "acr_name" {
   description = "Name of an existing Azure Container Registry holding the agent image."
   type        = string
@@ -13,7 +19,9 @@ variable "image" {
   type        = string
 }
 
+# Use the same subscription as the module: the module does not inherit this provider block.
 provider "azurerm" {
+  subscription_id = var.subscription_id
   features {}
 }
 
@@ -24,6 +32,8 @@ data "azurerm_container_registry" "agent" {
 
 module "apollo" {
   source = "../../"
+
+  subscription_id = var.subscription_id
 
   image                               = var.image
   image_registry                      = data.azurerm_container_registry.agent.login_server

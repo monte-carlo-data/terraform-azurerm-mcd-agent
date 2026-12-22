@@ -1,6 +1,13 @@
+variable "subscription_id" {
+  description = "The ID of the Azure subscription to deploy into. If null, ARM_SUBSCRIPTION_ID or the Azure CLI's default subscription is used."
+  type        = string
+  default     = null
+}
+
 module "apollo" {
-  source    = "../../"
-  auth_type = "AZURE_FUNCTION_SERVICE_PRINCIPAL"
+  source          = "../../"
+  subscription_id = var.subscription_id
+  auth_type       = "AZURE_FUNCTION_SERVICE_PRINCIPAL"
 }
 
 output "resource_group" {

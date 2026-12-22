@@ -34,6 +34,10 @@ terraform init
 terraform apply
 ```
 
+To choose the subscription, add `-var subscription_id=<SUBSCRIPTION_ID>` to `terraform plan`/`apply` (see "Choosing
+the subscription" in the module README). Without it, the agent goes to `ARM_SUBSCRIPTION_ID` or the Azure CLI's
+default subscription.
+
 See [here](https://github.com/monte-carlo-data/apollo-agent) for agent usage and docs. You should be able to use any
 endpoint as documented.
 

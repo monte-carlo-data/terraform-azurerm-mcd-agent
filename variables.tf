@@ -168,3 +168,20 @@ variable "image_registry_acr_id" {
   type        = string
   default     = null
 }
+
+variable "subscription_id" {
+  description = <<EOF
+    The ID of the Azure subscription to deploy the agent into.
+
+    This module configures its own azurerm provider, so a subscription_id set in your own provider block does not
+    apply to it. If not set, the provider falls back to the ARM_SUBSCRIPTION_ID environment variable and then to the
+    Azure CLI's default subscription.
+  EOF
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.subscription_id == null || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.subscription_id))
+    error_message = "subscription_id must be a subscription ID (a GUID), not a subscription name."
+  }
+}

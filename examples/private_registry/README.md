@@ -27,6 +27,7 @@ Additionally:
 ```
 terraform init
 terraform apply \
+  -var subscription_id=<SUBSCRIPTION_ID> \
   -var acr_name=<ACR_NAME> \
   -var acr_resource_group_name=<ACR_RESOURCE_GROUP> \
   -var image=mcd-agent/agent:<VERSION>-azure

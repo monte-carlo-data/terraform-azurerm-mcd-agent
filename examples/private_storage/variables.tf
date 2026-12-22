@@ -1,3 +1,9 @@
+variable "subscription_id" {
+  description = "The ID of the Azure subscription to deploy into. If null, ARM_SUBSCRIPTION_ID or the Azure CLI's default subscription is used."
+  type        = string
+  default     = null
+}
+
 variable "location" {
   description = "The Azure location (region) to deploy the agent into."
   type        = string

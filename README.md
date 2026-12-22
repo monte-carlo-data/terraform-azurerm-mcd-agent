@@ -21,6 +21,8 @@ Basic usage of this module:
 ```
 module "apollo" {
   source = "monte-carlo-data/mcd-agent/azurerm"
+
+  subscription_id = "<your-subscription-id>"
 }
 
 output "resource_group" {
@@ -38,6 +40,24 @@ output "function_name" {
   description = "Agent function name."
 }
 ```
+
+### Choosing the subscription
+
+This module configures its own `azurerm` and `azuread` providers, so a `subscription_id` set in your own
+`provider "azurerm"` block does **not** apply to it. The module deploys into, in order:
+
+1. the `subscription_id` input, if set (recommended);
+2. otherwise the `ARM_SUBSCRIPTION_ID` environment variable;
+3. otherwise the Azure CLI's default subscription (`az account show`).
+
+If you have access to more than one subscription, set `subscription_id` so the agent cannot land in whichever
+subscription the CLI defaults to. The `azuread` provider uses the tenant of that subscription.
+
+Setting `subscription_id` on an existing deployment to the subscription it is already in changes nothing. It does
+not move an existing agent to another subscription; to use a different one, deploy a new agent there.
+
+Because the module configures providers itself, Terraform does not allow `count`, `for_each` or `depends_on` on the
+`module` block.
 
 After which you must register your agent with Monte Carlo. See
 [here](https://docs.getmontecarlo.com/docs/create-and-register-an-azure-agent) for more details, options, and
@@ -133,6 +153,7 @@ for additional details.
 | location                     | The Azure location (region) to deploy the agent into.                                                                                                                                                                                                                                                                                                                                                                                | string   | EAST US                           |
 | remote_upgradable            | Allow the agent image to be remotely upgraded by Monte Carlo. Note that this sets a lifecycle to ignore any changes in Terraform to fields like the image used after the initial deployment. If not set to 'true' you will be responsible for upgrading the image (e.g. specifying a new tag) for any bug fixes and improvements. Changing this value after initial deployment will replace your agent and require (re)registration. | bool     | true                              |
 | subnet_id                    | Optionally connect the agent to a Virtual Network by specifying a subnet. Note that the subnet must already be delegated to "Microsoft.Web/serverFarms" or the deployment will fail. The ID can be retrieved using the command `az network vnet subnet list`.                                                                                                                                                                        | string   | null                              |
+| subscription_id              | The ID of the Azure subscription to deploy the agent into. Your own provider block's `subscription_id` does not apply to this module; if not set, the provider falls back to `ARM_SUBSCRIPTION_ID` and then to the Azure CLI's default subscription. See "Choosing the subscription".                                                                                                                                                 | string   | null                              |
 | existing_resource_group_name | Optionally use an existing resource group for the agent. If not specified a new resource group will be created. NOTE: We strongly recommend that you do not share resource groups with other jobs, as Monte Carlo might overwrite existing data.                                                                                                                                                                                     | string   | null                              |
 | existing_storage_accounts    | Optionally use existing storage accounts for the agent. If not specified new storage accounts will be created. NOTE: We strongly recommend that you do not share storage accounts with other jobs, as Monte Carlo might overwrite existing data.                                                                                                                                                                                     | object   | null                              |
 
