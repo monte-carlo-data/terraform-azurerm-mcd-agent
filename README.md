@@ -158,15 +158,15 @@ Copy anything you need first.
 
 Destroy does not need the storage emptied first and the module has no input to set for it: Azure deletes a storage
 account or blob container together with the blobs in it, and the module's own provider block deletes its resource
-group even when it holds resources Terraform does not manage. This comes from the azurerm provider's delete logic and
-Azure's delete behavior; the module's tests do not run a live destroy.
+group even when it holds resources Terraform does not manage.
 
 What `terraform destroy` deletes, and what it leaves:
 
 - **Storage accounts created by the module** are deleted with their containers and blobs. The module does not enable
   blob or container soft delete, so the data is not kept as soft-deleted blobs. Azure may be able to
   [recover a deleted storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-recover)
-  for a limited time, but do not rely on it.
+  for a limited time, but do not rely on it: recovery also needs the account's resource group to exist, and in the
+  default setup destroy deletes that group too.
 - **The resource group created by the module** is deleted with every resource in it, including resources Terraform
   does not manage. Azure may add some to the group on its own: a `Failure Anomalies - <Application Insights name>`
   alert rule and an `Application Insights Smart Detection` action group. Anything you added to the group yourself is
@@ -175,7 +175,8 @@ What `terraform destroy` deletes, and what it leaves:
   above) can stay; delete them yourself if you no longer want them. If your own configuration manages the group (an
   `azurerm_resource_group` in your root module, as in `examples/private_storage`), destroy deletes it with *your*
   `provider "azurerm"` block, whose `features.resource_group.prevent_deletion_if_contains_resources` defaults to
-  `true`: the delete then fails while anything Terraform does not manage is left in the group. Either delete those
+  `true`: while anything Terraform does not manage is left in the group, the provider keeps checking it for up to
+  10 minutes (destroy has not hung) and then fails with an error listing those resources. Either delete those
   leftovers and run `terraform destroy` again, or set `prevent_deletion_if_contains_resources = false` in your own
   provider block, as `examples/private_storage/provider.tf` does, if everything in the group may be deleted.
 - **With `existing_storage_accounts`**, the module creates no storage, so it deletes none. If your own configuration
