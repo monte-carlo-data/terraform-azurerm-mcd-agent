@@ -22,6 +22,8 @@ resource "azurerm_resource_group" "mcd_agent_rg" {
 module "apollo" {
   source = "../../"
 
+  subscription_id = var.subscription_id
+
   existing_resource_group_name = azurerm_resource_group.mcd_agent_rg.name
   existing_storage_accounts = {
     agent_durable_function_storage_account_name       = azurerm_storage_account.durable_function_storage.name

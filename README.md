@@ -21,6 +21,8 @@ Basic usage of this module:
 ```
 module "apollo" {
   source = "monte-carlo-data/mcd-agent/azurerm"
+
+  subscription_id = "<your-subscription-id>"
 }
 
 output "resource_group" {
@@ -38,6 +40,38 @@ output "function_name" {
   description = "Agent function name."
 }
 ```
+
+### Choosing the subscription
+
+This module configures its own `azurerm` and `azuread` providers, so **nothing in your own `provider "azurerm"`
+block applies to it**: not `subscription_id`, `tenant_id`, authentication arguments (`client_id`, `use_oidc`,
+`use_msi`, ...) or `features`. The module authenticates from the `ARM_*` environment variables or the Azure CLI,
+and deploys into, in order:
+
+1. the `subscription_id` input, if set (recommended);
+2. otherwise the `ARM_SUBSCRIPTION_ID` environment variable;
+3. otherwise, when authenticating with the Azure CLI, the CLI's default subscription (`az account show`). Other
+   authentication methods fail without a subscription.
+
+Without the input, the module keeps this default resolution even if your own provider block names another
+subscription. If you have access to more than one subscription, set `subscription_id` so the agent cannot land in
+whichever subscription the CLI defaults to, and check the `mcd_agent_subscription_id` output after applying. The
+value must be known at plan time (a literal or a variable, not an attribute of a resource created in the same
+apply). The `azuread` provider uses the tenant of that subscription. With Azure CLI authentication, `azurerm`
+versions before 3.108.0 do not pass the subscription to the CLI, so a subscription in a tenant other than the CLI's
+default fails at plan: run `az account set --subscription <id>` or set `ARM_TENANT_ID` first.
+
+Set `subscription_id` when you create the agent, and do not change it afterwards. Setting it on an existing
+deployment to the subscription the agent already runs in changes nothing. Changing it to another subscription does
+not move the agent: resources already in state keep their IDs, while anything created or replaced later goes to the
+new subscription, where the agent's resource group does not exist. To use another subscription, deploy a new agent
+there.
+
+Because the module configures providers itself:
+
+- Terraform does not allow `count`, `for_each` or `depends_on` on the `module` block.
+- The module requires `azurerm` 3.x (`>= 3.75, < 4.0.0`). A configuration can use only one version of a provider, so
+  a root module that needs `azurerm` 4.x cannot use this module.
 
 After which you must register your agent with Monte Carlo. See
 [here](https://docs.getmontecarlo.com/docs/create-and-register-an-azure-agent) for more details, options, and
@@ -133,6 +167,7 @@ for additional details.
 | location                     | The Azure location (region) to deploy the agent into.                                                                                                                                                                                                                                                                                                                                                                                | string   | EAST US                           |
 | remote_upgradable            | Allow the agent image to be remotely upgraded by Monte Carlo. Note that this sets a lifecycle to ignore any changes in Terraform to fields like the image used after the initial deployment. If not set to 'true' you will be responsible for upgrading the image (e.g. specifying a new tag) for any bug fixes and improvements. Changing this value after initial deployment will replace your agent and require (re)registration. | bool     | true                              |
 | subnet_id                    | Optionally connect the agent to a Virtual Network by specifying a subnet. Note that the subnet must already be delegated to "Microsoft.Web/serverFarms" or the deployment will fail. The ID can be retrieved using the command `az network vnet subnet list`.                                                                                                                                                                        | string   | null                              |
+| subscription_id              | The ID of the Azure subscription to deploy the agent into; must be known at plan time. Your own provider block does not apply to this module; if not set, the provider falls back to `ARM_SUBSCRIPTION_ID` and then, with Azure CLI authentication, to the CLI's default subscription. Set it when creating the agent; do not change it afterwards. See "Choosing the subscription".                                                                                                                                                 | string   | null                              |
 | existing_resource_group_name | Optionally use an existing resource group for the agent. If not specified a new resource group will be created. NOTE: We strongly recommend that you do not share resource groups with other jobs, as Monte Carlo might overwrite existing data.                                                                                                                                                                                     | string   | null                              |
 | existing_storage_accounts    | Optionally use existing storage accounts for the agent. If not specified new storage accounts will be created. NOTE: We strongly recommend that you do not share storage accounts with other jobs, as Monte Carlo might overwrite existing data.                                                                                                                                                                                     | object   | null                              |
 
@@ -149,6 +184,7 @@ for additional details.
 | mcd_agent_sp_client_id                  | Caller service principal client ID. Null if using app key auth.               |
 | mcd_agent_sp_client_secret              | Caller service principal client secret (sensitive). Null if using app key auth.|
 | mcd_agent_sp_audience                   | Function App audience URI for service principal auth. Null if using app key auth.|
+| mcd_agent_subscription_id               | The ID of the Azure subscription the agent was deployed into.                 |
 
 ## Releases and Development
 

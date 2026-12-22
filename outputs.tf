@@ -43,3 +43,8 @@ output "mcd_agent_sp_audience" {
   value       = local.use_sp_auth ? one(azuread_application.mcd_agent_function_app[0].identifier_uris) : null
   description = "Function App audience URI for service principal auth. Null if using app key auth."
 }
+
+output "mcd_agent_subscription_id" {
+  value       = data.azurerm_subscription.current.subscription_id
+  description = "The ID of the Azure subscription the agent was deployed into, as resolved by the module's azurerm provider."
+}

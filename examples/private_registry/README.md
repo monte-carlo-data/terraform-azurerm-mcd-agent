@@ -27,10 +27,14 @@ Additionally:
 ```
 terraform init
 terraform apply \
+  -var subscription_id=<SUBSCRIPTION_ID> \
   -var acr_name=<ACR_NAME> \
   -var acr_resource_group_name=<ACR_RESOURCE_GROUP> \
   -var image=mcd-agent/agent:<VERSION>-azure
 ```
+
+The example looks up the registry in the same subscription as the agent. For a registry in another subscription,
+read it through an aliased `azurerm` provider for that subscription.
 
 The `AcrPull` role assignment can take a few minutes to propagate. If the agent fails to start
 because the first image pull was denied, restart the Function App once the role is in place.
