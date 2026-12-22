@@ -37,3 +37,32 @@ run "subscription_id_rejects_a_name" {
 
   expect_failures = [var.subscription_id]
 }
+
+# The provider configuration is not observable under mocked providers, so this is a text check on
+# provider.tf: it fails if the line that passes the input to the module's azurerm provider is removed.
+# Whether Azure then deploys into that subscription can only be confirmed with a real plan.
+run "subscription_id_is_passed_to_the_azurerm_provider" {
+  command = plan
+
+  assert {
+    condition     = can(regex("(?s)provider\\s+\"azurerm\"\\s*\\{[^}]*\\n\\s*subscription_id\\s*=\\s*var\\.subscription_id\\s*\\n", file("${path.module}/provider.tf")))
+    error_message = "provider.tf must set subscription_id = var.subscription_id on the module's azurerm provider"
+  }
+}
+
+run "subscription_output_reports_the_resolved_subscription" {
+  command = plan
+
+  override_data {
+    target = data.azurerm_subscription.current
+    values = {
+      subscription_id = "00000000-0000-0000-0000-00000000000a"
+      tenant_id       = "00000000-0000-0000-0000-00000000000b"
+    }
+  }
+
+  assert {
+    condition     = output.mcd_agent_subscription_id == "00000000-0000-0000-0000-00000000000a"
+    error_message = "mcd_agent_subscription_id must report the subscription the module's provider resolved"
+  }
+}

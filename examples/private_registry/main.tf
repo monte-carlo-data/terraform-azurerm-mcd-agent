@@ -19,7 +19,8 @@ variable "image" {
   type        = string
 }
 
-# Use the same subscription as the module: the module does not inherit this provider block.
+# Use the same subscription as the module: the module does not inherit this provider block. The ACR below is
+# looked up in this subscription; for an ACR in another subscription, read it through an aliased provider instead.
 provider "azurerm" {
   subscription_id = var.subscription_id
   features {}
