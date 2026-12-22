@@ -21,6 +21,9 @@ The agent goes to `ARM_SUBSCRIPTION_ID` or the Azure CLI's default subscription 
 variable (e.g. `terraform apply -var subscription_id=<SUBSCRIPTION_ID>`). See "Choosing the subscription" in the module
 README.
 
+`make test` looks up the function key with the Azure CLI in its default subscription; if you deployed elsewhere, run
+`az account set --subscription <SUBSCRIPTION_ID>` first.
+
 See [here](https://github.com/monte-carlo-data/apollo-agent) for agent usage and docs. You should be able to use any
 endpoint as documented.
 
